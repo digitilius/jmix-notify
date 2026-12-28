@@ -11,11 +11,12 @@ Open-source, domain-agnostic notification add-on for **Jmix 3.x** (Java 21, Spri
 - **Idempotency, retries & retention** — duplicate `(idempotencyKey, recipientId, channelId)` deliveries are skipped; transient failures retry with exponential backoff while permanent errors (e.g. HTTP 403) terminate immediately; configurable retention cleanup (default 30 days).
 - **In-app notification inbox** — persistent Jmix entities, strict tenant isolation, unread counter, mark-as-read API, optional REST controller, and an optional `InAppNotificationListener` SPI so you can push live updates (for example via `jmix-sse`) with zero hard dependency.
 - **Quiet hours & user preferences** — per-user channel opt-out (for event types that permit it) and timezone-aware quiet hours that defer external channels until the window ends while keeping in-app notifications immediate.
-- **Pluggable `NotificationChannel` SPI + 3 built-in external channels**:
+- **Pluggable `NotificationChannel` SPI + 4 built-in external channels**:
   - `in-app` — persistent in-app inbox
   - `max` — VK Max Bot API client + opaque one-time account linking (`https://max.ru/<bot>?start=<token>`) + webhook endpoint with mandatory `X-Max-Bot-Api-Secret` verification
   - `telegram` — Telegram Bot API (`sendMessage`) client
   - `email` — optional Spring `JavaMailSender` adapter (activates only when `spring-boot-starter-mail` is on the classpath and enabled)
+  - `slack` — Slack Bot API (`chat.postMessage`) and Slack Incoming Webhook
 
 ## Requirements
 
@@ -51,7 +52,7 @@ public class NotificationSetup {
     NotificationEventType taskAssignedEventType() {
         return NotificationEventType.of(
                 "task.assigned",
-                List.of("in-app", "max", "telegram", "email"),
+                List.of("in-app", "max", "telegram", "email", "slack"),
                 true);
     }
 
@@ -114,6 +115,13 @@ public void assignTask(String tenantId, String userId, String taskCode, String s
 | `jmix.notify.email.enabled` | `false` | Enable Email channel (requires `spring-boot-starter-mail` + `JavaMailSender`) |
 | `jmix.notify.email.from` | `""` | Default sender email address |
 | `jmix.notify.email.default-subject` | `Notification` | Fallback email subject when template title is empty |
+| `jmix.notify.slack.enabled` | `false` | Enable Slack channel |
+| `jmix.notify.slack.bot-token` | `""` | Slack bot token (`xoxb-...`) sent as `Authorization: Bearer ...` to `chat.postMessage` |
+| `jmix.notify.slack.webhook-url` | `""` | Fallback Slack Incoming Webhook URL |
+| `jmix.notify.slack.default-channel` | `""` | Fallback Slack conversation or user ID (`C...`, `G...`, `D...`, `U...`) used with the bot token when the recipient has no Slack address |
+| `jmix.notify.slack.api-base-url` | `https://slack.com/api` | Slack Web API base URL |
+| `jmix.notify.slack.connect-timeout` | `PT10S` | HTTP connect timeout for Slack requests |
+| `jmix.notify.slack.read-timeout` | `PT10S` | HTTP response timeout for Slack requests |
 
 ## Extending via SPI
 
@@ -123,16 +131,16 @@ Register any Spring bean implementing `NotificationChannel`:
 
 ```java
 @Component
-public class SlackWebhookChannel implements NotificationChannel {
+public class SmsNotificationChannel implements NotificationChannel {
     @Override
     public String getChannelId() {
-        return "slack";
+        return "sms";
     }
 
     @Override
     public ChannelDeliveryResult send(RenderedNotification notification, String recipientAddress) {
         // send message and return Sent / RetryableFailure / PermanentFailure
-        return ChannelDeliveryResult.sent("slack-ts-1");
+        return ChannelDeliveryResult.sent("sms-1");
     }
 }
 ```
@@ -161,6 +169,9 @@ public class SseInboxBridge implements InAppNotificationListener {
 - **Max**: Enable `jmix.notify.max.enabled=true`, configure `bot-token`, `bot-username`, and `webhook-secret`. Call `MaxAccountLinkingService.createLinkOffer(tenantId, userId)` to generate a single-use deep link. Incoming `bot_started` updates bind the user's Max `user_id`; `bot_stopped` deactivates the binding. Requests missing or mismatching `X-Max-Bot-Api-Secret` are always rejected with `401 Unauthorized`.
 - **Telegram**: Enable `jmix.notify.telegram.enabled=true`, configure `bot-token`, and store user chat IDs via `NotificationPreferenceService.bindChannel(tenantId, userId, "telegram", chatId)` (or pass them inline via `NotificationRecipient.channelAddresses()`).
 - **Email**: Add `spring-boot-starter-mail` to your host application, configure Spring Mail properties, set `jmix.notify.email.enabled=true` and `jmix.notify.email.from`, and bind user email addresses under channel `"email"`.
+- **Slack**: Enable `jmix.notify.slack.enabled=true`. The channel supports two delivery modes:
+  - **Bot API** (`chat.postMessage`): set `jmix.notify.slack.bot-token` and bind the recipient's Slack conversation or user ID (`C...`, `G...`, `D...`, `U...`) via `NotificationPreferenceService.bindChannel(tenantId, userId, "slack", slackId)` (or pass it inline via `NotificationRecipient.channelAddresses()`). If the recipient has no Slack address, `jmix.notify.slack.default-channel` is used. Slack answers HTTP 200 with `{"ok": false, "error": "..."}` on failure: `ratelimited`, `service_unavailable`, `internal_error`, HTTP 429, HTTP 5xx, and network errors are retried; errors such as `channel_not_found`, `invalid_auth`, `not_in_channel`, `is_archived`, and `account_inactive` fail permanently. Posting to a user ID opens a direct message, which requires the `chat:write` scope (and `im:write` when the conversation must be opened).
+  - **Incoming Webhook**: bind an `http://` or `https://` webhook URL as the recipient's Slack address, or set `jmix.notify.slack.webhook-url` as the fallback when no bot token is used. A webhook URL always posts to the channel chosen when the webhook was created. HTTP 2xx is success, HTTP 429, HTTP 5xx, and network errors are retried, and other HTTP 4xx responses fail permanently.
 
 ## Building from Source
 

@@ -25,6 +25,14 @@ public interface NotificationChannel {
     }
 
     /**
+     * Whether an external delivery may be attempted when the recipient has no channel address,
+     * for example because the channel has a configured fallback destination.
+     */
+    default boolean allowsMissingRecipientAddress() {
+        return false;
+    }
+
+    /**
      * Sends a rendered notification to the resolved recipient address.
      *
      * @param notification rendered message
