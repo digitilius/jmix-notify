@@ -173,6 +173,10 @@ public class SseInboxBridge implements InAppNotificationListener {
   - **Bot API** (`chat.postMessage`): set `jmix.notify.slack.bot-token` and bind the recipient's Slack conversation or user ID (`C...`, `G...`, `D...`, `U...`) via `NotificationPreferenceService.bindChannel(tenantId, userId, "slack", slackId)` (or pass it inline via `NotificationRecipient.channelAddresses()`). If the recipient has no Slack address, `jmix.notify.slack.default-channel` is used. Slack answers HTTP 200 with `{"ok": false, "error": "..."}` on failure: `ratelimited`, `service_unavailable`, `internal_error`, HTTP 429, HTTP 5xx, and network errors are retried; errors such as `channel_not_found`, `invalid_auth`, `not_in_channel`, `is_archived`, and `account_inactive` fail permanently. Posting to a user ID opens a direct message, which requires the `chat:write` scope (and `im:write` when the conversation must be opened).
   - **Incoming Webhook**: bind an `http://` or `https://` webhook URL as the recipient's Slack address, or set `jmix.notify.slack.webhook-url` as the fallback when no bot token is used. A webhook URL always posts to the channel chosen when the webhook was created. HTTP 2xx is success, HTTP 429, HTTP 5xx, and network errors are retried, and other HTTP 4xx responses fail permanently.
 
+## Demo Application
+
+See **[digitilius/jmix-addons-demo](https://github.com/digitilius/jmix-addons-demo)** — a complete Jmix 3.1.1 Petclinic showcase integrating `jmix-notify` (all 5 channels: In-app, Email/Mailpit, Telegram, Slack, Max), `jmix-sse`, and `digitilius-llm-connection` together in one runnable application.
+
 ## Building from Source
 
 ```bash

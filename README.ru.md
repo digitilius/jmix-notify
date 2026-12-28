@@ -135,6 +135,10 @@ public void assignTask(String tenantId, String userId, String taskCode, String s
   - **Bot API** (`chat.postMessage`): задайте `jmix.notify.slack.bot-token` и привяжите ID беседы или пользователя Slack (`C...`, `G...`, `D...`, `U...`) через `NotificationPreferenceService.bindChannel(tenantId, userId, "slack", slackId)` (или передайте его inline через `NotificationRecipient.channelAddresses()`). Если у получателя нет адреса Slack, используется `jmix.notify.slack.default-channel`. При ошибке Slack отвечает HTTP 200 с `{"ok": false, "error": "..."}`: `ratelimited`, `service_unavailable`, `internal_error`, HTTP 429, HTTP 5xx и сетевые ошибки повторяются; `channel_not_found`, `invalid_auth`, `not_in_channel`, `is_archived`, `account_inactive` завершаются без повтора.
   - **Incoming Webhook**: привяжите URL вебхука (`http://` или `https://`) как адрес Slack получателя либо задайте `jmix.notify.slack.webhook-url` как резервный адрес, когда bot token не используется. Вебхук всегда отправляет сообщение в канал, выбранный при его создании. HTTP 2xx — успех, HTTP 429, HTTP 5xx и сетевые ошибки повторяются, остальные HTTP 4xx завершаются без повтора.
 
+## Демо-приложение
+
+См. **[digitilius/jmix-addons-demo](https://github.com/digitilius/jmix-addons-demo)** — готовое демонстрационное приложение на базе Jmix 3.1.1 Petclinic, объединяющее `jmix-notify` (все 5 каналов: In-app, Email/Mailpit, Telegram, Slack, Max), `jmix-sse` и `digitilius-llm-connection`.
+
 ## Сборка из исходников
 
 ```bash
