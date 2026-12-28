@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Copyright 2026 Digitilius and contributors
+  SPDX-License-Identifier: Apache-2.0
+-->
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                      http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="1" author="jmix-notify">
+        <createTable tableName="JNTF_INBOX_ITEM">
+            <column name="ID" type="UUID">
+                <constraints primaryKey="true" primaryKeyName="PK_JNTF_INBOX_ITEM" nullable="false"/>
+            </column>
+            <column name="TENANT_ID" type="VARCHAR(255)"/>
+            <column name="RECIPIENT_ID" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="EVENT_TYPE" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="TITLE" type="VARCHAR(500)"/>
+            <column name="BODY" type="CLOB">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ACTION_URL" type="VARCHAR(2000)"/>
+            <column name="IDEMPOTENCY_KEY" type="VARCHAR(255)"/>
+            <column name="READ_AT" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="CREATED_AT" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createIndex tableName="JNTF_INBOX_ITEM" indexName="IDX_JNTF_INBOX_RECIPIENT">
+            <column name="TENANT_ID"/>
+            <column name="RECIPIENT_ID"/>
+            <column name="CREATED_AT"/>
+        </createIndex>
+
+        <createTable tableName="JNTF_DELIVERY">
+            <column name="ID" type="UUID">
+                <constraints primaryKey="true" primaryKeyName="PK_JNTF_DELIVERY" nullable="false"/>
+            </column>
+            <column name="TENANT_ID" type="VARCHAR(255)"/>
+            <column name="RECIPIENT_ID" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="EVENT_TYPE" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="CHANNEL_ID" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="STATUS" type="VARCHAR(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="TITLE" type="VARCHAR(500)"/>
+            <column name="RENDERED_BODY" type="CLOB">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ACTION_URL" type="VARCHAR(2000)"/>
+            <column name="RECIPIENT_ADDRESS" type="VARCHAR(512)"/>
+            <column name="IDEMPOTENCY_KEY" type="VARCHAR(255)"/>
+            <column name="ATTEMPT_COUNT" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="NEXT_ATTEMPT_AT" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="EXTERNAL_MESSAGE_ID" type="VARCHAR(255)"/>
+            <column name="LAST_ERROR" type="VARCHAR(2000)"/>
+            <column name="CREATED_AT" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="UPDATED_AT" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="SENT_AT" type="TIMESTAMP WITH TIME ZONE"/>
+        </createTable>
+        <addUniqueConstraint
+                tableName="JNTF_DELIVERY"
+                columnNames="IDEMPOTENCY_KEY, RECIPIENT_ID, CHANNEL_ID"
+                constraintName="UK_JNTF_DELIVERY_IDEMPOTENCY"/>
+        <createIndex tableName="JNTF_DELIVERY" indexName="IDX_JNTF_DELIVERY_STATUS_NEXT">
+            <column name="STATUS"/>
+            <column name="NEXT_ATTEMPT_AT"/>
+        </createIndex>
+        <createIndex tableName="JNTF_DELIVERY" indexName="IDX_JNTF_DELIVERY_CREATED_AT">
+            <column name="CREATED_AT"/>
+        </createIndex>
+
+        <createTable tableName="JNTF_CHANNEL_BINDING">
+            <column name="ID" type="UUID">
+                <constraints primaryKey="true" primaryKeyName="PK_JNTF_CHANNEL_BINDING" nullable="false"/>
+            </column>
+            <column name="TENANT_ID" type="VARCHAR(255)"/>
+            <column name="USER_ID" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="CHANNEL_ID" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="EXTERNAL_ADDRESS" type="VARCHAR(512)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ACTIVE" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+            <column name="CREATED_AT" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="UPDATED_AT" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createIndex tableName="JNTF_CHANNEL_BINDING" indexName="IDX_JNTF_BINDING_USER_CHANNEL">
+            <column name="TENANT_ID"/>
+            <column name="USER_ID"/>
+            <column name="CHANNEL_ID"/>
+        </createIndex>
+
+        <createTable tableName="JNTF_USER_PREFERENCE">
+            <column name="ID" type="UUID">
+                <constraints primaryKey="true" primaryKeyName="PK_JNTF_USER_PREFERENCE" nullable="false"/>
+            </column>
+            <column name="TENANT_ID" type="VARCHAR(255)"/>
+            <column name="USER_ID" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="EVENT_TYPE" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="CHANNEL_ID" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ENABLED" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createIndex tableName="JNTF_USER_PREFERENCE" indexName="IDX_JNTF_PREF_LOOKUP">
+            <column name="TENANT_ID"/>
+            <column name="USER_ID"/>
+            <column name="EVENT_TYPE"/>
+            <column name="CHANNEL_ID"/>
+        </createIndex>
+
+        <createTable tableName="JNTF_QUIET_HOURS">
+            <column name="ID" type="UUID">
+                <constraints primaryKey="true" primaryKeyName="PK_JNTF_QUIET_HOURS" nullable="false"/>
+            </column>
+            <column name="TENANT_ID" type="VARCHAR(255)"/>
+            <column name="USER_ID" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ENABLED" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="START_TIME" type="VARCHAR(8)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="END_TIME" type="VARCHAR(8)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ZONE_ID" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createIndex tableName="JNTF_QUIET_HOURS" indexName="IDX_JNTF_QUIET_USER">
+            <column name="TENANT_ID"/>
+            <column name="USER_ID"/>
+        </createIndex>
+
+        <createTable tableName="JNTF_LINK_TOKEN">
+            <column name="ID" type="UUID">
+                <constraints primaryKey="true" primaryKeyName="PK_JNTF_LINK_TOKEN" nullable="false"/>
+            </column>
+            <column name="TOKEN" type="VARCHAR(128)">
+                <constraints nullable="false" unique="true" uniqueConstraintName="UK_JNTF_LINK_TOKEN"/>
+            </column>
+            <column name="TENANT_ID" type="VARCHAR(255)"/>
+            <column name="USER_ID" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="CHANNEL_ID" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="EXPIRES_AT" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="USED_AT" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="CREATED_AT" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+</databaseChangeLog>

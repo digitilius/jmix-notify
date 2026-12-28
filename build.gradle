@@ -1,0 +1,116 @@
+// Copyright 2026 Digitilius and contributors
+// SPDX-License-Identifier: Apache-2.0
+
+plugins {
+    id 'io.jmix' version '3.1.1' apply false
+    id 'com.diffplug.spotless' version '8.12.0'
+}
+
+def jmixVersion = '3.1.1'
+def licenseHeaderText = '''// Copyright 2026 Digitilius and contributors
+// SPDX-License-Identifier: Apache-2.0
+
+'''
+
+allprojects {
+    group = 'com.digitilius'
+    version = '0.1.0'
+
+    repositories {
+        mavenCentral()
+        maven {
+            url = 'https://global.repo.jmix.io/repository/public'
+        }
+    }
+}
+
+spotless {
+    format('gradle') {
+        target '*.gradle', 'jmix-notify*/*.gradle'
+        licenseHeader licenseHeaderText, '(import|buildscript|pluginManagement|plugins|rootProject|base|dependencies|jmix)'
+    }
+}
+
+subprojects {
+    apply plugin: 'java-library'
+    apply plugin: 'io.jmix'
+    apply plugin: 'com.diffplug.spotless'
+    apply plugin: 'maven-publish'
+
+    java {
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
+        withSourcesJar()
+        withJavadocJar()
+    }
+
+    javadoc {
+        options.encoding = 'UTF-8'
+        options.addStringOption('Xdoclint:none', '-quiet')
+    }
+
+    publishing {
+        publications {
+            mavenJava(MavenPublication) {
+                from components.java
+                artifactId = project.name
+                pom {
+                    name = project.name
+                    description = 'Open-source notification add-on for Jmix 3.x: event-to-template pipeline, in-app inbox, and pluggable Max, Telegram, and Email channels'
+                    url = 'https://github.com/digitilius/jmix-notify'
+                    licenses {
+                        license {
+                            name = 'The Apache License, Version 2.0'
+                            url = 'https://www.apache.org/licenses/LICENSE-2.0.txt'
+                        }
+                    }
+                    developers {
+                        developer {
+                            id = 'digitilius'
+                            name = 'Digitilius'
+                        }
+                    }
+                    scm {
+                        connection = 'scm:git:https://github.com/digitilius/jmix-notify.git'
+                        developerConnection = 'scm:git:ssh://git@github.com/digitilius/jmix-notify.git'
+                        url = 'https://github.com/digitilius/jmix-notify'
+                    }
+                }
+            }
+        }
+        repositories {
+            maven {
+                name = 'GitHubPackages'
+                url = 'https://maven.pkg.github.com/digitilius/jmix-notify'
+                credentials {
+                    // CI: GITHUB_ACTOR and GITHUB_TOKEN; locally: gpr.user and gpr.key in ~/.gradle/gradle.properties.
+                    username = System.getenv('GITHUB_ACTOR') ?: findProperty('gpr.user')
+                    password = System.getenv('GITHUB_TOKEN') ?: findProperty('gpr.key')
+                }
+            }
+        }
+    }
+
+    jmix {
+        bomVersion = jmixVersion
+        projectId = 'jntf'
+    }
+
+    spotless {
+        format('java') {
+            target 'src/*/java/**/*.java'
+            licenseHeader licenseHeaderText, '(package|import|public|class|module)'
+        }
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.compilerArgs.add('-parameters')
+    }
+
+    tasks.withType(Test).configureEach {
+        useJUnitPlatform()
+        maxHeapSize = '768m'
+        maxParallelForks = 1
+    }
+}
