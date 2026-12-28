@@ -1,0 +1,20 @@
+// Copyright 2026 Digitilius and contributors
+// SPDX-License-Identifier: Apache-2.0
+
+dependencies {
+    api 'io.jmix.core:jmix-core'
+    api 'io.jmix.data:jmix-data'
+    api 'io.jmix.data:jmix-eclipselink'
+    api 'org.freemarker:freemarker'
+    api 'org.springframework:spring-jdbc'
+    api 'tools.jackson.core:jackson-databind'
+    api 'org.springframework:spring-webmvc'
+
+    compileOnly platform("io.jmix.bom:jmix-bom:3.1.1")
+    compileOnly 'jakarta.servlet:jakarta.servlet-api'
+    compileOnly 'org.springframework.boot:spring-boot-starter-mail'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-mail'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
