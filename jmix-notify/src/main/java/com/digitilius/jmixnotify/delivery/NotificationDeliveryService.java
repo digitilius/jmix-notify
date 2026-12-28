@@ -127,7 +127,9 @@ public class NotificationDeliveryService {
             return;
         }
 
-        if (channel.isExternal() && (delivery.getRecipientAddress() == null || delivery.getRecipientAddress().isBlank())) {
+        if (channel.isExternal()
+                && (delivery.getRecipientAddress() == null || delivery.getRecipientAddress().isBlank())
+                && !channel.allowsMissingRecipientAddress()) {
             delivery.setStatus(DeliveryStatus.NO_ADDRESS);
             delivery.setNextAttemptAt(null);
             delivery.setUpdatedAt(now);

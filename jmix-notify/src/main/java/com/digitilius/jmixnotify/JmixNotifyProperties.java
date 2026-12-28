@@ -19,6 +19,7 @@ public class JmixNotifyProperties {
     private final Max max = new Max();
     private final Telegram telegram = new Telegram();
     private final Email email = new Email();
+    private final Slack slack = new Slack();
 
     public Worker getWorker() {
         return worker;
@@ -46,6 +47,10 @@ public class JmixNotifyProperties {
 
     public Email getEmail() {
         return email;
+    }
+
+    public Slack getSlack() {
+        return slack;
     }
 
     public static class Worker {
@@ -300,6 +305,72 @@ public class JmixNotifyProperties {
 
         public void setDefaultSubject(String defaultSubject) {
             this.defaultSubject = defaultSubject;
+        }
+    }
+
+    public static class Slack {
+        private boolean enabled = false;
+        private String botToken = "";
+        private String webhookUrl = "";
+        private String defaultChannel = "";
+        private String apiBaseUrl = "https://slack.com/api";
+        private Duration connectTimeout = Duration.ofSeconds(10);
+        private Duration readTimeout = Duration.ofSeconds(10);
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public String getBotToken() {
+            return botToken;
+        }
+
+        public void setBotToken(String botToken) {
+            this.botToken = botToken;
+        }
+
+        public String getWebhookUrl() {
+            return webhookUrl;
+        }
+
+        public void setWebhookUrl(String webhookUrl) {
+            this.webhookUrl = webhookUrl;
+        }
+
+        public String getDefaultChannel() {
+            return defaultChannel;
+        }
+
+        public void setDefaultChannel(String defaultChannel) {
+            this.defaultChannel = defaultChannel;
+        }
+
+        public String getApiBaseUrl() {
+            return apiBaseUrl;
+        }
+
+        public void setApiBaseUrl(String apiBaseUrl) {
+            this.apiBaseUrl = apiBaseUrl;
+        }
+
+        public Duration getConnectTimeout() {
+            return connectTimeout;
+        }
+
+        public void setConnectTimeout(Duration connectTimeout) {
+            this.connectTimeout = connectTimeout;
+        }
+
+        public Duration getReadTimeout() {
+            return readTimeout;
+        }
+
+        public void setReadTimeout(Duration readTimeout) {
+            this.readTimeout = readTimeout;
         }
     }
 }

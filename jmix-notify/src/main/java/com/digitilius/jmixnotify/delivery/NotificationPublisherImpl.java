@@ -151,7 +151,8 @@ public class NotificationPublisherImpl implements NotificationPublisher {
                 delivery.setCreatedAt(now);
                 delivery.setUpdatedAt(now);
 
-                if (external && (recipientAddress == null || recipientAddress.isBlank())) {
+                if (external && (recipientAddress == null || recipientAddress.isBlank())
+                        && (channel == null || !channel.allowsMissingRecipientAddress())) {
                     delivery.setStatus(DeliveryStatus.NO_ADDRESS);
                     delivery.setNextAttemptAt(null);
                 } else if (external) {

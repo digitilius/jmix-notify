@@ -11,11 +11,12 @@
 - **Идемпотентность, повторы и ретеншн** — повторные отправки по ключу `(idempotencyKey, recipientId, channelId)` пропускаются; временные сбои повторяются с экспоненциальной паузой, устойчивые ошибки (например, HTTP 403) завершаются сразу; автоматическая очистка старых записей (по умолчанию 30 дней).
 - **Встроенный ящик уведомлений (in-app)** — персистентные Jmix-сущности, строгая изоляция тенантов, счётчик непрочитанных, отметка «прочитано», опциональный REST-контроллер и SPI `InAppNotificationListener` для живых обновлений в браузере (например, через `jmix-sse`) без жёсткой зависимости.
 - **Тихие часы и подписки пользователя** — отключение отдельных каналов по типам событий (если тип это разрешает) и тихие часы с учётом часового пояса: внешние каналы откладываются до конца интервала, а уведомление в приложении появляется сразу.
-- **Расширяемый SPI `NotificationChannel` и 3 встроенных внешних канала**:
+- **Расширяемый SPI `NotificationChannel` и 4 встроенных внешних канала**:
   - `in-app` — встроенный ящик в приложении
   - `max` — клиент VK Max Bot API + одноразовые ссылки привязки (`https://max.ru/<bot>?start=<token>`) + вебхук с обязательной проверкой заголовка `X-Max-Bot-Api-Secret`
   - `telegram` — клиент Telegram Bot API (`sendMessage`)
   - `email` — опциональный адаптер Spring `JavaMailSender` (активируется только при наличии `spring-boot-starter-mail` и включённом свойстве)
+  - `slack` — Slack Bot API (`chat.postMessage`) и Slack Incoming Webhook
 
 ## Требования
 
@@ -51,7 +52,7 @@ public class NotificationSetup {
     NotificationEventType taskAssignedEventType() {
         return NotificationEventType.of(
                 "task.assigned",
-                List.of("in-app", "max", "telegram", "email"),
+                List.of("in-app", "max", "telegram", "email", "slack"),
                 true);
     }
 
@@ -114,12 +115,25 @@ public void assignTask(String tenantId, String userId, String taskCode, String s
 | `jmix.notify.email.enabled` | `false` | Включить Email-канал (требует `spring-boot-starter-mail` и `JavaMailSender`) |
 | `jmix.notify.email.from` | `""` | Адрес отправителя по умолчанию |
 | `jmix.notify.email.default-subject` | `Notification` | Тема письма по умолчанию, если у шаблона нет заголовка |
+| `jmix.notify.slack.enabled` | `false` | Включить канал Slack |
+| `jmix.notify.slack.bot-token` | `""` | Токен Slack-бота (`xoxb-...`), передаётся как `Authorization: Bearer ...` в `chat.postMessage` |
+| `jmix.notify.slack.webhook-url` | `""` | Резервный URL Slack Incoming Webhook |
+| `jmix.notify.slack.default-channel` | `""` | Резервный ID беседы или пользователя Slack (`C...`, `G...`, `D...`, `U...`) для bot token, если у получателя нет адреса Slack |
+| `jmix.notify.slack.api-base-url` | `https://slack.com/api` | Базовый URL Slack Web API |
+| `jmix.notify.slack.connect-timeout` | `PT10S` | Таймаут HTTP-подключения к Slack |
+| `jmix.notify.slack.read-timeout` | `PT10S` | Таймаут ожидания HTTP-ответа Slack |
 
 ## Расширение через SPI
 
 - **Свой канал доставки**: зарегистрируйте Spring-бин, реализующий `NotificationChannel`.
 - **Живые обновления в браузере (например, через `jmix-sse`)**: реализуйте `InAppNotificationListener` в хост-приложении — `jmix-notify` не имеет зависимости от `jmix-sse`.
 - **Интеграция с пользователями и тенантами**: реализуйте `NotificationHostSpi` (текущий пользователь, права просмотра, базовый URL ссылок) и `NotificationRecipientResolver` (разрешение получателей по ролям/группам/доменным объектам).
+
+## Настройка каналов
+
+- **Slack**: включите `jmix.notify.slack.enabled=true`. Канал поддерживает два режима доставки:
+  - **Bot API** (`chat.postMessage`): задайте `jmix.notify.slack.bot-token` и привяжите ID беседы или пользователя Slack (`C...`, `G...`, `D...`, `U...`) через `NotificationPreferenceService.bindChannel(tenantId, userId, "slack", slackId)` (или передайте его inline через `NotificationRecipient.channelAddresses()`). Если у получателя нет адреса Slack, используется `jmix.notify.slack.default-channel`. При ошибке Slack отвечает HTTP 200 с `{"ok": false, "error": "..."}`: `ratelimited`, `service_unavailable`, `internal_error`, HTTP 429, HTTP 5xx и сетевые ошибки повторяются; `channel_not_found`, `invalid_auth`, `not_in_channel`, `is_archived`, `account_inactive` завершаются без повтора.
+  - **Incoming Webhook**: привяжите URL вебхука (`http://` или `https://`) как адрес Slack получателя либо задайте `jmix.notify.slack.webhook-url` как резервный адрес, когда bot token не используется. Вебхук всегда отправляет сообщение в канал, выбранный при его создании. HTTP 2xx — успех, HTTP 429, HTTP 5xx и сетевые ошибки повторяются, остальные HTTP 4xx завершаются без повтора.
 
 ## Сборка из исходников
 
